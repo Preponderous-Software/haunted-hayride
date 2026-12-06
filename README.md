@@ -83,6 +83,8 @@ under Node. It then smoke-tests the page in headless Chromium on a desktop
 profile and an iPhone 13 profile (`web/smoke/smoke.cjs`): it starts a ride,
 catches a spook with the real mouse or touch input, and rides to the score
 card. On `main` it deploys to the arcade.
+The smoke test runs on Strata's web kit smoke harness, vendored in `web/strata-kit/smoke/` through
+`web/strata-kit/SOURCES`; `smoke.cjs` keeps only Haunted Hayride's own checks.
 
 ## Releases
 
