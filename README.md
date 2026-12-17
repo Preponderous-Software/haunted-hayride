@@ -20,8 +20,8 @@ about one and a half to two and a half minutes.
   for a moment, and it is found.
 - **Touch:** touch the screen where you want the light, or drag your finger
   across it.
-- Esc pauses the ride and M turns the sound on or off. Both have buttons at the
-  top of the screen too.
+- Esc or P pauses the ride and M turns the sound on or off. Both have buttons at
+  the top of the screen too.
 
 There are three rides:
 
@@ -70,7 +70,10 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-For the browser game, use emsdk 6.0.11 (Strata's pin):
+CI builds with warnings as errors. Add `-DHAYRIDE_WARNINGS_AS_ERRORS=ON` to the
+first command to see what it sees.
+
+For the browser game, use emsdk 6.0.11 (Strata's pin) and CMake 3.24 or newer:
 
 ```sh
 emcmake cmake -S . -B build-web -DHAYRIDE_WEB=ON
@@ -78,7 +81,10 @@ cmake --build build-web
 # serve build-web/haunted-hayride.html with its .js and .wasm
 ```
 
-CI (`.github/workflows/browser.yml`) builds the page and runs the tests as wasm
+Three CI workflows check every pull request. `.github/workflows/ci.yml` builds
+the ride and runs its tests on Linux. `.github/workflows/strata-web.yml` checks
+that the vendored Strata web files still match their pins.
+`.github/workflows/browser.yml` builds the page and runs the tests as wasm
 under Node. It then smoke-tests the page in headless Chromium on a desktop
 profile and an iPhone 13 profile (`web/smoke/smoke.cjs`): it starts a ride,
 catches a spook with the real mouse or touch input, and rides to the score
