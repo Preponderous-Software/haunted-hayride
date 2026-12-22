@@ -58,7 +58,7 @@ if(HAYRIDE_BUILD_TESTS)
 endif()
 
 # ---------------------------------------------------------------- the game on Strata
-# Strata is fetched at HAYRIDE_STRATA_REF (the v0.7.0 tag: ABI 1.12), or taken
+# Strata is fetched at HAYRIDE_STRATA_REF (the v0.14.0 tag: ABI 1.25), or taken
 # from a local checkout with -DFETCHCONTENT_SOURCE_DIR_STRATA=<path>.
 if(HAYRIDE_WEB)
   include(FetchContent)

@@ -41,7 +41,7 @@ bats. Each ride remembers its best score in your browser.
 ## How it is made
 
 The game is C++17 on the [Strata](https://github.com/Preponderous-Software/strata)
-engine (v0.7.0), built for the browser with Emscripten and Strata's WebGL 2
+engine (v0.14.0), built for the browser with Emscripten and Strata's WebGL 2
 backend.
 
 - `src/ride/`: the ride itself. This covers the road (a smooth closed loop),
