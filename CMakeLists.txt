@@ -58,11 +58,11 @@ if(HAYRIDE_BUILD_TESTS)
 endif()
 
 # ---------------------------------------------------------------- the game on Strata
-# Strata is fetched at HAYRIDE_STRATA_REF (the v0.7.0 tag: ABI 1.12), or taken
+# Strata is fetched at HAYRIDE_STRATA_REF (the v0.14.0 tag: ABI 1.25), or taken
 # from a local checkout with -DFETCHCONTENT_SOURCE_DIR_STRATA=<path>.
 if(HAYRIDE_WEB)
   include(FetchContent)
-  set(HAYRIDE_STRATA_REF "20827c3d67e71c1f942c29e7cf8adfa4801188a8" CACHE STRING "Strata git ref (a full commit SHA)")
+  set(HAYRIDE_STRATA_REF "d1e149e0b99fefb70c589fc0074a3466660156b7" CACHE STRING "Strata git ref (a full commit SHA)")
   set(STRATA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
   set(STRATA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
   set(STRATA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
