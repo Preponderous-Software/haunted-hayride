@@ -100,6 +100,20 @@ const { startSmoke } = require('../strata-kit/smoke/service.cjs');
   await page.waitForFunction(() => document.getElementById('foundN').textContent === '1', null, { timeout: 5000 })
     .catch(() => fail('the HUD did not count the spook'));
 
+  // The leaderboard on the score card, with a stand-in for the arcade's service (the page is not on the arcade here).
+  const service = (me, rows, mine) => page.evaluate(([who, list, answer]) => {
+    window.asked = [];
+    Object.assign(window.ArcadeScores, {
+      whoami: () => Promise.resolve(who),
+      top: (board, limit) => { window.asked.push(['top', board, limit]); return Promise.resolve(list); },
+      submit: (board, value) => { window.asked.push(['submit', board, value]); return Promise.resolve(answer); },
+    });
+  }, [me, rows, mine]);
+  const rowsShown = () => page.locator('#boardRows li').allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, ' ').trim()));
+  const long = 'A Very Long Display Name That Has To Be Cut Short';
+  await service({ signedIn: true, displayName: 'Pat' },
+    [{ rank: 1, displayName: long, value: 11 }, { rank: 2, displayName: 'Pat', value: 9 }, { rank: 3, displayName: '<b>Sam</b>', value: 4 }], { rank: 2 });
+
   // The rest of the ride, on autopilot and a faster clock, to the score card.
   await page.evaluate(() => { window.hayride.auto(1); window.hayride.speed(8); });
   s = await until((st) => st.mode === 'done', 300000);
@@ -112,6 +126,15 @@ const { startSmoke } = require('../strata-kit/smoke/service.cjs');
   if (s.caught < Math.ceil(s.total * 0.6)) await fail(`the autopilot found only ${s.caught} of ${s.total}`);
   await page.waitForTimeout(1600);
   await checkLayout('score card');
+  if (!(await page.locator('#board').isVisible())) await fail('the leaderboard is not on the score card');
+  const asked = JSON.stringify(await page.evaluate(() => window.asked));
+  if (asked !== JSON.stringify([['submit', 'pumpkin-patch', s.caught], ['top', 'pumpkin-patch', 5]])) await fail("Pumpkin Patch did not use its own board: " + asked);
+  const rows = JSON.stringify(await rowsShown());
+  if (rows !== JSON.stringify([`1 ${long} 11`, '2 Pat 9', '3 <b>Sam</b> 4'])) await fail('the leaderboard says ' + rows);
+  if ((await page.locator('#boardRows li.me').count()) !== 1) await fail('the player is not marked on the leaderboard');
+  if (await page.locator('#signIn').isVisible()) await fail('a signed-in player is asked to sign in');
+  await page.locator('#board').scrollIntoViewIfNeeded();
+  await shot('leaderboard.png');
   await shot('score.png');
   await checkErrors('after the ride');
 
@@ -123,6 +146,9 @@ const { startSmoke } = require('../strata-kit/smoke/service.cjs');
   const meta = await page.locator('#ride0 .meta').innerText();
   if (!/Best: \d+/.test(meta)) await fail('the best score is not on the ride card: ' + meta);
 
+  // Signed out with an empty board from here on; the next ride has a board of its own.
+  await service({ signedIn: false, displayName: null }, [], null);
+
   // Sound off, from its button (shown while riding).
   if (phone) await page.locator('#ride1').tap();
   else await page.locator('#ride1').click();
@@ -132,6 +158,15 @@ const { startSmoke } = require('../strata-kit/smoke/service.cjs');
   const pressed = await page.locator('#soundBtn').getAttribute('aria-pressed');
   const stored = await page.evaluate(() => localStorage.getItem('hayride-sound'));
   if (pressed !== 'false' || stored !== 'off') await fail(`the Sound button did not turn the sound off (${pressed}, ${stored})`);
+
+  await page.evaluate(() => { window.hayride.auto(1); window.hayride.speed(8); });
+  s = await until((st) => st.mode === 'done', 300000);
+  if (s.mode !== 'done' || s.ride !== 1) await fail('Scarecrow Lane never reached the barn: ' + JSON.stringify(s));
+  await page.locator('#board').waitFor({ state: 'visible', timeout: 10000 }).catch(() => fail('an empty leaderboard was not shown'));
+  const second = await page.evaluate(() => window.asked.map((a) => a[1]).join());
+  if (second !== 'scarecrow-lane,scarecrow-lane') await fail('Scarecrow Lane did not use its own board: ' + second);
+  if ((await page.locator('#boardNote').innerText()) !== 'No scores yet.') await fail('an empty leaderboard does not say so');
+  if (!(await page.locator('#signIn').isVisible())) await fail('a signed-out player is not offered the sign-in');
   await checkErrors('at the end');
   console.log('PASS');
   await browser.close();

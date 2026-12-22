@@ -86,6 +86,17 @@
   #bestLine:empty { display: none; }
   #signIn { margin: 10px 0 0; font-size: 13px; }
   #signIn a { display: inline-block; padding: 6px 8px; color: #9f8bb2; }
+  #board { margin: 16px auto 0; max-width: 340px; }
+  #board[hidden] { display: none; }
+  #board h3 { margin: 0 0 4px; font-size: 16px; color: var(--moon); }
+  #boardRows { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+  #boardRows li { display: flex; gap: 10px; padding: 3px 10px; border-radius: 8px; }
+  #boardRows li.me { background: #3a2556; font-weight: 700; }
+  #boardRows .rank { flex: 0 0 1.6em; text-align: right; color: var(--dim); }
+  #boardRows .who { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #boardRows .n { font-variant-numeric: tabular-nums; }
+  #boardNote { margin: 4px 0 0; font-size: 14px; color: var(--dim); }
+  #boardNote:empty { display: none; }
   #spookRow { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 10px auto 0; max-width: 420px; }
   #spookRow svg { width: 26px; height: 26px; }
   #spookRow svg.missed { opacity: 0.22; }
@@ -160,6 +171,11 @@
       <button class="big" id="againBtn">Ride again</button>
       <button class="big quiet" id="pickBtn">Pick a ride</button>
     </div>
+    <div id="board" hidden>
+      <h3 id="boardTitle"></h3>
+      <ol id="boardRows"></ol>
+      <p id="boardNote"></p>
+    </div>
     <p id="signIn" hidden><a href="#" id="signInLink">Sign in for the leaderboard</a></p>
   </div>
 </div>
@@ -188,25 +204,52 @@
   var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var ICONS = ['i-pumpkin', 'i-scarecrow', 'i-moon'];
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  function best(i) { return parseInt(store('hayride-best-' + i) || '0', 10) || 0; }
-  // The score on the leaderboard: the spooks found in one ride, whichever ride it was.
-  var BOARD = 'most-spooks';
+  // The better of the best this game has always saved and the client's (which also lasts, until
+  // the page closes, where storage is blocked).
+  function best(i) {
+    return Math.max(parseInt(store('hayride-best-' + i) || '0', 10) || 0, (scores && scores.personalBest(BOARDS[i])) || 0);
+  }
+  // The leaderboards, one for each ride: they hide different numbers of spooks, so one shared
+  // board would only ever list the longest. In the order of the rides in src/ride/ride.cpp.
+  var BOARDS = ['pumpkin-patch', 'scarecrow-lane', 'moonlight-maze'];
   var scores = window.ArcadeScores;
   // A finished ride: its count is kept in this browser, and sent to the leaderboard only for a
   // signed-in player (the client sends nothing otherwise). Neither ever holds up the game.
-  function record(n) {
-    if (!scores || n < 1) return;
-    scores.keepBest(BOARD, n, 'desc');
-    scores.submit(BOARD, n);
+  function record(ride, n) {
+    if (!scores || n < 1) return null;
+    scores.keepBest(BOARDS[ride], n, 'desc');
+    return scores.submit(BOARDS[ride], n);
   }
-  // This ride's best, and the most in any ride when that is more.
-  function bestLine(ride, n) {
-    var here = Math.max(ride, n);
-    var most = Math.max((scores && scores.personalBest(BOARD)) || 0, best(0), best(1), best(2), n);
-    if (!most) return '';
-    // (A new best for this ride already says so, in its badge.)
-    var same = here && !(n > ride) ? 'Your best on this ride: ' + here + '.' : '';
-    return (same + (most > here ? ' Your most ever: ' + most + '.' : '')).trim();
+  // The leaderboard's top five on the end card. Shown only when the service answers (never off the
+  // arcade), after this score has been counted. `result` is the service's answer to it, or null.
+  var boardAsk = 0;
+  function showBoard(board, result) {
+    var ask = ++boardAsk;
+    $('board').hidden = true;
+    if (!scores) return;
+    Promise.all([scores.whoami(), result]).then(function (got) {
+      var me = got[0], mine = got[1];
+      if (!me) return;
+      return scores.top(board, 5).then(function (rows) {
+        if (ask !== boardAsk) return;  // another game has ended since
+        var list = $('boardRows'), listed = false;
+        list.textContent = '';
+        rows.forEach(function (row) {
+          var li = document.createElement('li');
+          [['rank', row.rank], ['who', row.displayName], ['n', row.value]].forEach(function (part) {
+            var span = document.createElement('span');
+            span.className = part[0];
+            span.textContent = part[1];
+            li.appendChild(span);
+          });
+          if (me.signedIn && me.displayName && row.displayName === me.displayName) { li.className = 'me'; listed = true; }
+          list.appendChild(li);
+        });
+        $('boardNote').textContent = !rows.length ? 'No scores yet.' :
+          mine && mine.rank && !listed ? 'Your place: ' + mine.rank + '.' : '';
+        $('board').hidden = false;
+      });
+    }).catch(function () {});
   }
   function offerSignIn() {
     $('signIn').hidden = true;
@@ -435,8 +478,10 @@
     var was = best(s.ride);
     $('newBest').classList.toggle('hidden', !(n > was && n > 0));
     if (n > was) store('hayride-best-' + s.ride, String(n));
-    record(n);
-    $('bestLine').textContent = bestLine(was, n);
+    // (A new best already says so, in its badge.)
+    $('bestLine').textContent = was && n <= was ? 'Your best on this ride: ' + was + '.' : '';
+    $('boardTitle').textContent = 'Top of ' + (rides[s.ride] ? rides[s.ride].name : 'this ride');
+    showBoard(BOARDS[s.ride], record(s.ride, n));
     offerSignIn();
     show('score');
     $('againBtn').focus();
