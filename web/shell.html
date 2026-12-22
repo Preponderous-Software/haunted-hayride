@@ -82,6 +82,10 @@
   @keyframes pop { to { transform: scale(1); } }
   #cheer { font-size: 19px; margin: 6px 0 0; }
   #newBest { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; background: var(--grape); font-weight: 800; }
+  #bestLine { margin: 6px 0 0; font-size: 15px; color: var(--dim); }
+  #bestLine:empty { display: none; }
+  #signIn { margin: 10px 0 0; font-size: 13px; }
+  #signIn a { display: inline-block; padding: 6px 8px; color: #9f8bb2; }
   #spookRow { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 10px auto 0; max-width: 420px; }
   #spookRow svg { width: 26px; height: 26px; }
   #spookRow svg.missed { opacity: 0.22; }
@@ -151,10 +155,12 @@
     <div id="spookRow" aria-hidden="true"></div>
     <p id="cheer"></p>
     <div id="newBest" class="hidden">New best!</div>
+    <p id="bestLine"></p>
     <div class="row">
       <button class="big" id="againBtn">Ride again</button>
       <button class="big quiet" id="pickBtn">Pick a ride</button>
     </div>
+    <p id="signIn" hidden><a href="#" id="signInLink">Sign in for the leaderboard</a></p>
   </div>
 </div>
 
@@ -170,6 +176,9 @@
 </div>
 <div id="loading"></div>
 
+<!-- The leaderboard and personal-best client, vendored from arcade-social
+     (clients/js/arcade-scores.js); the build puts it inline. -->
+<script src="arcade-scores.js"></script>
 <script>
 (function () {
   'use strict';
@@ -180,6 +189,30 @@
   var ICONS = ['i-pumpkin', 'i-scarecrow', 'i-moon'];
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function best(i) { return parseInt(store('hayride-best-' + i) || '0', 10) || 0; }
+  // The score on the leaderboard: the spooks found in one ride, whichever ride it was.
+  var BOARD = 'most-spooks';
+  var scores = window.ArcadeScores;
+  // A finished ride: its count is kept in this browser, and sent to the leaderboard only for a
+  // signed-in player (the client sends nothing otherwise). Neither ever holds up the game.
+  function record(n) {
+    if (!scores || n < 1) return;
+    scores.keepBest(BOARD, n, 'desc');
+    scores.submit(BOARD, n);
+  }
+  // This ride's best, and the most in any ride when that is more.
+  function bestLine(ride, n) {
+    var here = Math.max(ride, n);
+    var most = Math.max((scores && scores.personalBest(BOARD)) || 0, best(0), best(1), best(2), n);
+    if (!most) return '';
+    // (A new best for this ride already says so, in its badge.)
+    var same = here && !(n > ride) ? 'Your best on this ride: ' + here + '.' : '';
+    return (same + (most > here ? ' Your most ever: ' + most + '.' : '')).trim();
+  }
+  function offerSignIn() {
+    $('signIn').hidden = true;
+    if (!scores) return;
+    scores.whoami().then(function (me) { $('signIn').hidden = !(me && me.signedIn === false); });
+  }
 
   // ------------------------------------------------------------ sound (Web Audio, all made here: no recordings)
   var Sound = (function () {
@@ -402,6 +435,9 @@
     var was = best(s.ride);
     $('newBest').classList.toggle('hidden', !(n > was && n > 0));
     if (n > was) store('hayride-best-' + s.ride, String(n));
+    record(n);
+    $('bestLine').textContent = bestLine(was, n);
+    offerSignIn();
     show('score');
     $('againBtn').focus();
   }
@@ -476,6 +512,7 @@
     $('barnBtn').addEventListener('click', function () { call.pause(0); toMenu(); });
     $('againBtn').addEventListener('click', function () { startRide(current); });
     $('pickBtn').addEventListener('click', toMenu);
+    $('signInLink').addEventListener('click', function (e) { e.preventDefault(); scores.signIn(); });
     window.addEventListener('keydown', function (e) {
       Sound.start();
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {

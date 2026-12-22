@@ -1,6 +1,8 @@
 # Finishes the page emcc wrote, after each link:
 #   cmake -DHTML=<page> -DWASM=<.wasm> [-DDATA=<.data>] -DWEB=<repo web/ dir> -P web/strata_page.cmake
 #
+# - The leaderboard client (web/arcade-scores.js, vendored from arcade-social)
+#   goes inline the same way.
 # - The loading shell (web/strata-kit/strata-loader.js, vendored from Strata)
 #   and its bridge (web/strata-boot.js) go inline in place of their <script src>
 #   tags, so the site is the same files it always was and the shell costs no
@@ -17,7 +19,8 @@ endforeach()
 
 file(READ "${HTML}" page)
 
-foreach(pair "strata-kit/strata-loader\\.js|strata-kit/strata-loader.js" "strata-boot\\.js|strata-boot.js")
+foreach(pair "strata-kit/strata-loader\\.js|strata-kit/strata-loader.js" "strata-boot\\.js|strata-boot.js"
+                   "arcade-scores\\.js|arcade-scores.js")
   string(REPLACE "|" ";" pair "${pair}")
   list(GET pair 0 pattern)
   list(GET pair 1 file)

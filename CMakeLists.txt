@@ -94,7 +94,8 @@ if(HAYRIDE_WEB)
   set_property(TARGET hayride-web APPEND PROPERTY LINK_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html"
     "${CMAKE_CURRENT_SOURCE_DIR}/web/strata-kit/strata-loader.js"
-    "${CMAKE_CURRENT_SOURCE_DIR}/web/strata-boot.js")
+    "${CMAKE_CURRENT_SOURCE_DIR}/web/strata-boot.js"
+    "${CMAKE_CURRENT_SOURCE_DIR}/web/arcade-scores.js")
   add_custom_command(TARGET hayride-web POST_BUILD
     COMMAND "${CMAKE_COMMAND}" "-DHTML=$<TARGET_FILE:hayride-web>"
             "-DWASM=$<TARGET_FILE_DIR:hayride-web>/$<TARGET_FILE_BASE_NAME:hayride-web>.wasm"

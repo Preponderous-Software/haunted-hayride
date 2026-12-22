@@ -161,9 +161,21 @@ void lightCatchesOnlyWhereItPoints() {
     CHECK(r.caught() == 1);
 }
 
+// The leaderboard's highest allowed score (max in the gateway's boards.yaml) is the most spooks any
+// ride hides. If this changes, raise the board's max there too, or the best rides are refused.
+void boardLimitHolds() {
+    int most = 0;
+    for (int i = 0; i < rideCount(); ++i) {
+        const Ride r(i);
+        most = r.total() > most ? r.total() : most;
+    }
+    CHECK(most == 24);
+}
+
 }  // namespace
 
 int main() {
+    boardLimitHolds();
     ridesHaveAShape();
     idleRiderStillGetsHome();
     autopilotFindsAlmostAll();
