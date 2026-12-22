@@ -32,7 +32,9 @@ There are three rides:
 | Moonlight Maze | about 2.5 minutes | a twisting road with lots of spooks |
 
 There are four kinds of spook: ghosts, black cats, pumpkin-headed jacks and
-bats. Each ride remembers its best score in your browser.
+bats. Each ride remembers its best score in your browser, with no sign-in. There is one
+leaderboard, for the most spooks found in one ride: a player who is signed in to
+the arcade goes on it when a ride ends.
 
 ![A pumpkin-headed jack pops up over a pumpkin, beside a scarecrow](docs/media/pumpkin-and-scarecrow.png)
 
@@ -91,6 +93,15 @@ catches a spook with the real mouse or touch input, and rides to the score
 card. On `main` it deploys to the arcade.
 The smoke test runs on Strata's web kit smoke harness, vendored in `web/strata-kit/smoke/` through
 `web/strata-kit/SOURCES`; `smoke.cjs` keeps only Haunted Hayride's own checks.
+
+## Leaderboard and personal best
+
+The page uses `web/arcade-scores.js`, an unchanged copy of
+[arcade-social](https://github.com/Stephenson-Software/arcade-social)'s `clients/js/arcade-scores.js` 0.2.0,
+which the build puts inline. The personal best lives in `localStorage` under `arcade-best:most-spooks`, beside the
+keys the game already used. The board is `most-spooks` for `haunted-hayride`; it has to be declared in the gateway's
+`config/play/boards.yaml`, and until it is, the service refuses the score and the game carries on. Nothing is
+sent from anywhere but `https://haunted-hayride.play.danielstephenson.dev`, or for a signed-out player.
 
 ## Releases
 
