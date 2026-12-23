@@ -17,8 +17,8 @@ inline unsigned milestonesReached(const Ride& r) {
         r.finished(),
         r.finished() && r.caught() == r.total()};
     unsigned bits = 0, bit = 1;
-    for (bool r : reached) {
-        if (r) bits |= bit;
+    for (bool met : reached) {
+        if (met) bits |= bit;
         bit <<= 1;
     }
     return bits;
