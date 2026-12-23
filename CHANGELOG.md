@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- On the arcade, the page tells it how far a ride got (a first spook, half way, the end, every spook), as a
+  daily total that says nothing about who played.
 - A leaderboard for each ride, for the most spooks found, for players signed in to the arcade. The score
   card shows the ride's top five to everyone.
 - A personal best that needs no sign-in, kept in the browser; the score card shows it, with a quiet

@@ -10,9 +10,11 @@
 #include <memory>
 #include <string>
 
+#include <emscripten/em_js.h>
 #include <emscripten/emscripten.h>
 #include <emscripten/html5.h>
 
+#include "ride/milestones.h"
 #include "ride/ride.h"
 #include "strata/strata.hpp"
 #include "view/scene.h"
@@ -27,6 +29,15 @@ EM_JS(void, js_renderer_failed, (const char* why), {
     if (Module.onRendererFailed) Module.onRendererFailed(UTF8ToString(why));
 });
 
+// Tells the arcade's page how far the player got (milestones.h). Nothing
+// listens anywhere else, and it never reaches into the game.
+EM_JS(void, arcadeReached, (const char* id), {
+    try {
+        window.dispatchEvent(new CustomEvent("arcade:reached", {detail: UTF8ToString(id)}));
+    } catch (e) {
+    }
+});
+
 namespace {
 
 enum class Mode { Title, Riding, Done };
@@ -35,6 +46,7 @@ struct Game {
     std::unique_ptr<strata::Engine> engine;
     std::unique_ptr<Scene> scene;
     std::unique_ptr<Ride> ride;
+    Milestones milestones;
     Mode mode = Mode::Title;
     int which = 1;
     bool autopilot = false, paused = false;
@@ -113,6 +125,9 @@ void frame(void*) {
             const int type = ev.type == Event::Peek ? 0 : ev.type == Event::Catch ? 1 : ev.type == Event::Duck ? 2 : 3;
             js_sound(type, kindName(ev.kind), std::max(-1.0f, std::min(1.0f, nx * 2 - 1)));
         }
+        // Only a ride the player is on: not the one behind the menu, nor one the light runs by itself.
+        if (g->mode != Mode::Title && !g->autopilot)
+            g->milestones.watch(milestonesReached(*g->ride), [](const char* id) { arcadeReached(id); });
         if (g->ride->finished()) {
             g->doneFor += step;
             if (g->mode == Mode::Riding && g->doneFor > 1.4f) g->mode = Mode::Done;
