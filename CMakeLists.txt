@@ -55,6 +55,10 @@ if(HAYRIDE_BUILD_TESTS)
   target_link_libraries(test_ride PRIVATE hayride_ride)
   hayride_warnings(test_ride)
   add_test(NAME ride COMMAND test_ride)
+  add_executable(test_milestones tests/test_milestones.cpp)
+  target_link_libraries(test_milestones PRIVATE hayride_ride)
+  hayride_warnings(test_milestones)
+  add_test(NAME milestones COMMAND test_milestones)
 endif()
 
 # ---------------------------------------------------------------- the game on Strata
